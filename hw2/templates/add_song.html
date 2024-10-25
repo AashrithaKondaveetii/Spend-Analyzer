@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add New Song</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+    <div class="container">
+        <h1>Add a New Song</h1>
+        <form method="POST" class="form">
+            <input type="text" name="title" placeholder="Song Title" required><br>
+            <input type="text" name="genre" placeholder="Genre" required><br>
+            <input type="text" name="performer" placeholder="Performer" required><br>
+            <input type="text" name="writer" placeholder="Writer" required><br>
+            <input type="date" name="release_date" required><br>
+            <textarea name="lyrics" placeholder="Song Lyrics" rows="5" required></textarea><br>
+            <input type="number" name="rating" min="1" max="10" placeholder="Rating" required><br>
+            <input type="url" name="url" placeholder="Song URL" required><br>
+            <button type="submit" class="button">Add Song</button>
+        </form>
+        <a href="{{ url_for('index') }}" class="link">Back to Song List</a>
+    </div>
+</body>
+</html>
