@@ -31,6 +31,28 @@ def view_songs():
     songs = model.view()
     return render_template('songs_list.html', songs=songs)
 
+@app.route('/edit/<int:song_id>', methods=['GET', 'POST'])
+def edit_song(song_id):
+    """Edit an existing song entry"""
+    song = model.view_by_id(song_id)
+    if request.method == 'POST':
+        title = request.form['title']
+        genre = request.form['genre']
+        performer = request.form['performer']
+        writer = request.form['writer']
+        release_date = request.form['release_date']
+        lyrics = request.form['lyrics']
+        rating = request.form['rating']
+        url = request.form['url']
+        model.update(song_id, title, genre, performer, writer, release_date, lyrics, rating, url)
+        return redirect(url_for('index'))
+    return render_template('edit_song.html', song=song)
+
+@app.route('/delete/<int:song_id>')
+def delete_song(song_id):
+    """Delete a song entry"""
+    model.delete(song_id)
+    return redirect(url_for('index'))
 
 if __name__ == '__main__':
     app.run(debug=True, port=5000)
