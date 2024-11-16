@@ -1,0 +1,4 @@
+flask
+wheel
+google-cloud-datastore
+gunicorn

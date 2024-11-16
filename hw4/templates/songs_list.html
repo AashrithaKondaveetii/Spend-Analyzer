@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>All Songs</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+    <div class="container">
+        <h1>All Songs</h1>
+        <ul class="song-list">
+            {% for song in songs %}
+            <li class="song-item">
+                <h2>{{ song['title'] }} <span class="genre">({{ song['genre'] }})</span></h2>
+                <p><strong>Performed by:</strong> {{ song['performer'] }}</p>
+                <p><strong>Written by:</strong> {{ song['writer'] }}</p>
+                <p><strong>Released:</strong> {{ song['release_date'] }}</p>
+                <p><strong>Rating:</strong> {{ song['rating'] }}/10</p>
+                <a href="{{ song['url'] }}" target="_blank" class="link">Listen Here</a><br>
+                <a href="{{ url_for('edit_song', song_id=song['id']) }}" class="button">Edit</a>
+                <a href="{{ url_for('delete_song', song_id=song['id']) }}" class="button delete">Delete</a>
+            </li>
+            {% endfor %}
+        </ul>
+        <a href="{{ url_for('index') }}" class="link">Back to Home</a>
+    </div>
+</body>
+</html>
