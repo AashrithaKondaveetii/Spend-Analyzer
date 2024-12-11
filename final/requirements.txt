@@ -1,0 +1,12 @@
+Flask
+Authlib
+python-dotenv
+azure-ai-documentintelligence
+azure-core
+google-cloud-datastore
+werkzeug
+gunicorn
+google-cloud-bigquery 
+matplotlib
+azure-ai-formrecognizer
+google-cloud-storage
