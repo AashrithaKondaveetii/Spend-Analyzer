@@ -79,6 +79,38 @@ def upload_receipt():
 
     return render_template('upload_receipt.html')
 
+@app.route('/view_receipts')
+def view_receipts():
+    """View all stored receipts from BigQuery."""
+    client = bigquery.Client()
+    query = f"""
+        SELECT 
+            id,
+            `Merchant Name` AS merchant_name,
+            `Transaction Date` AS transaction_date,
+            `Number of Items` AS num_items,
+            `Total` AS total,
+            `Receipt URL` AS receipt_url
+        FROM `{FULL_TABLE_ID}`
+        ORDER BY transaction_date DESC
+    """
+    query_job = client.query(query)
+    receipts = query_job.result()
+
+    receipt_list = []
+    for row in receipts:
+        receipt_list.append({
+            "id": row.id,
+            "merchant_name": row.merchant_name,
+            "transaction_date": row.transaction_date,
+            "num_items": row.num_items,
+            "total": row.total,
+            "receipt_url": row.receipt_url
+        })
+
+    return render_template('view_receipts.html', receipts=receipt_list)
+
+
 if __name__ == '__main__':
     create_bigquery_dataset()
     create_bigquery_table()

@@ -41,6 +41,35 @@ def create_bigquery_table():
         print(f"Created table {FULL_TABLE_ID}.")
 
 
+def get_next_id():
+    """Get the next available integer ID for the BigQuery table."""
+    client = bigquery.Client()
+    query = f"SELECT MAX(id) AS max_id FROM `{FULL_TABLE_ID}`"
+    query_job = client.query(query)
+    result = query_job.result()
+    max_id = next(result).max_id
+    return (max_id or 0) + 1
+
+def insert_into_bigquery(receipt_data):
+    """Insert a receipt record into BigQuery."""
+    client = bigquery.Client()
+    next_id = get_next_id()
+
+    rows_to_insert = [
+        {
+            "id": next_id,
+            "Merchant Name": receipt_data["Merchant Name"],
+            "Transaction Date": receipt_data["Transaction Date"].strftime("%Y-%m-%d %H:%M:%S")
+            if receipt_data["Transaction Date"] != "N/A" else None,
+            "Number of Items": receipt_data["Number of Items"],
+            "Total": float(receipt_data["Total"]) if receipt_data["Total"] != "N/A" else None,
+            "Receipt URL": receipt_data["Receipt URL"],
+        }
+    ]
+    errors = client.insert_rows_json(FULL_TABLE_ID, rows_to_insert)
+    if errors:
+        print(f"Encountered errors while inserting rows: {errors}")
+
 def upload_to_bucket(file, destination_blob_name):
     client = storage.Client()
     bucket = client.bucket(BUCKET_NAME)
