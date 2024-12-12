@@ -111,6 +111,51 @@ def view_receipts():
     return render_template('view_receipts.html', receipts=receipt_list)
 
 
+@app.route('/generate_report')
+def generate_report():
+    """Generate store-wise total purchase report."""
+    client = bigquery.Client()
+    query = f"""
+        SELECT 
+            `Merchant Name` AS store, 
+            SUM(Total) AS total_purchase 
+        FROM `{FULL_TABLE_ID}`
+        WHERE Total IS NOT NULL  -- Exclude rows with NULL Total values
+        GROUP BY store
+        ORDER BY total_purchase DESC
+    """
+    query_job = client.query(query)
+    results = query_job.result()
+
+    labels = []
+    values = []
+    for row in results:
+        if row.total_purchase is not None:
+            labels.append(row.store)
+            values.append(row.total_purchase)
+
+    if not labels or not values:
+        return render_template('report.html', chart_path=None, error="No data available to generate the report.")
+
+    from io import BytesIO
+    import matplotlib.pyplot as plt
+
+    buffer = BytesIO()
+    plt.figure(figsize=(8, 8))
+    plt.pie(values, labels=labels, autopct='%1.1f%%', startangle=140)
+    plt.title("Store-Wise Total Purchases")
+    plt.savefig(buffer, format='png')
+    plt.close()
+    buffer.seek(0)
+
+    storage_client = storage.Client()
+    bucket = storage_client.bucket("spend-analyzer-bucket")
+    blob = bucket.blob("report_pie_chart.png")
+    blob.upload_from_file(buffer, content_type='image/png')
+    blob.make_public()
+    bucket_chart_url = blob.public_url
+    return render_template('report.html', chart_path=bucket_chart_url, error=None)
+
 if __name__ == '__main__':
     create_bigquery_dataset()
     create_bigquery_table()
