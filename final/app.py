@@ -1,22 +1,83 @@
 from flask import Flask, render_template, request, redirect, url_for
-from models import create_bigquery_dataset, create_bigquery_table, upload_to_bucket
+from azure.core.credentials import AzureKeyCredential
+from azure.ai.formrecognizer import DocumentAnalysisClient
+from datetime import datetime, date
+import matplotlib.pyplot as plt
+from io import BytesIO
+from dotenv import load_dotenv
+from google.cloud import bigquery, storage
+from models import create_bigquery_dataset, create_bigquery_table, insert_into_bigquery, upload_to_bucket, BUCKET_NAME,PROJECT_ID, DATASET_ID, TABLE_ID, FULL_TABLE_ID
+import os
 
+load_dotenv()
 app = Flask(__name__)
+
+os.environ["GOOGLE_APPLICATION_CREDENTIALS"] = os.environ.get("GOOGLE_APPLICATION_CREDENTIALS")
+
+endpoint = os.environ.get("AZURE_FORM_RECOGNIZER_ENDPOINT")
+key = os.environ.get("AZURE_FORM_RECOGNIZER_KEY")
+document_analysis_client = DocumentAnalysisClient(endpoint=endpoint, credential=AzureKeyCredential(key))
 
 @app.route('/')
 def index():
+    """Home page."""
     return render_template('index.html')
 
 @app.route('/upload', methods=['GET', 'POST'])
 def upload_receipt():
+    """Upload receipt image, save it to GCS, and process it."""
     if request.method == 'POST':
-        file = request.files.get('receipt_image')
-        if not file:
-            return "No file uploaded."
-        public_url = upload_to_bucket(file, f"uploads/{file.filename}")
-        return f"File uploaded successfully. View it here: {public_url}"
-    return render_template('upload_receipt.html')
+        if 'receipt_image' not in request.files:
+            return render_template('upload_receipt.html', error="No file selected.")
+        file = request.files['receipt_image']
+        if file.filename == '':
+            return render_template('upload_receipt.html', error="No file selected.")
+        try:
+            destination_blob_name = f"uploads/{file.filename}"
+            public_url = upload_to_bucket(file, destination_blob_name)
 
+            file.seek(0)
+
+            poller = document_analysis_client.begin_analyze_document("prebuilt-receipt", document=file)
+            receipts = poller.result()
+
+            receipt_details = []
+            for receipt in receipts.documents:
+                receipt_data = {}
+                merchant_name = receipt.fields.get("MerchantName")
+                merchant_name = merchant_name.value if merchant_name else "N/A"
+                receipt_data["Merchant Name"] = merchant_name
+
+                transaction_date = receipt.fields.get("TransactionDate")
+                if transaction_date and transaction_date.value:
+                    transaction_date_value = transaction_date.value
+                    if isinstance(transaction_date_value, date):
+                        transaction_date = datetime.combine(transaction_date_value, datetime.min.time())
+                    elif isinstance(transaction_date_value, datetime):
+                        transaction_date = transaction_date_value
+                    else:
+                        transaction_date = "N/A"
+                else:
+                    transaction_date = "N/A"
+                receipt_data["Transaction Date"] = transaction_date
+
+                items = receipt.fields.get("Items").value if receipt.fields.get("Items") else []
+                receipt_data["Number of Items"] = len(items)
+
+                subtotal = receipt.fields.get("Subtotal")
+                receipt_data["Total"] = subtotal.value if subtotal else "N/A"
+
+                receipt_data["Receipt URL"] = public_url
+
+                receipt_details.append(receipt_data)
+                insert_into_bigquery(receipt_data)
+
+            return render_template('results.html', receipts=receipt_details)
+
+        except Exception as e:
+            return render_template('upload_receipt.html', error=f"Error processing receipt: {e}")
+
+    return render_template('upload_receipt.html')
 
 if __name__ == '__main__':
     create_bigquery_dataset()
