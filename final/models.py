@@ -1,10 +1,15 @@
 from google.cloud import bigquery
 from google.api_core.exceptions import NotFound
+from google.cloud import storage
+
 
 PROJECT_ID = "cloud-aashritk"
 DATASET_ID = "receipts_dataset"
 TABLE_ID = "receipts"
 FULL_TABLE_ID = f"{PROJECT_ID}.{DATASET_ID}.{TABLE_ID}"
+
+BUCKET_NAME = "receipt-uploads-bucket"
+
 
 def create_bigquery_dataset():
     client = bigquery.Client()
@@ -34,3 +39,11 @@ def create_bigquery_table():
         table = bigquery.Table(FULL_TABLE_ID, schema=schema)
         client.create_table(table)
         print(f"Created table {FULL_TABLE_ID}.")
+
+
+def upload_to_bucket(file, destination_blob_name):
+    client = storage.Client()
+    bucket = client.bucket(BUCKET_NAME)
+    blob = bucket.blob(destination_blob_name)
+    blob.upload_from_file(file)
+    return blob.public_url
