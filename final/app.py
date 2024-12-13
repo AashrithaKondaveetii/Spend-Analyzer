@@ -10,6 +10,7 @@ from models import create_bigquery_dataset, create_bigquery_table, insert_into_b
 import os
 
 load_dotenv()
+
 app = Flask(__name__)
 
 os.environ["GOOGLE_APPLICATION_CREDENTIALS"] = os.environ.get("GOOGLE_APPLICATION_CREDENTIALS")
@@ -127,10 +128,11 @@ def generate_report():
     query_job = client.query(query)
     results = query_job.result()
 
+
     labels = []
     values = []
     for row in results:
-        if row.total_purchase is not None:
+        if row.total_purchase is not None: 
             labels.append(row.store)
             values.append(row.total_purchase)
 
@@ -140,7 +142,7 @@ def generate_report():
     from io import BytesIO
     import matplotlib.pyplot as plt
 
-    buffer = BytesIO()
+    buffer = BytesIO() 
     plt.figure(figsize=(8, 8))
     plt.pie(values, labels=labels, autopct='%1.1f%%', startangle=140)
     plt.title("Store-Wise Total Purchases")
@@ -150,10 +152,11 @@ def generate_report():
 
     storage_client = storage.Client()
     bucket = storage_client.bucket("spend-analyzer-bucket")
-    blob = bucket.blob("report_pie_chart.png")
+    blob = bucket.blob("report_pie_chart.png")  
     blob.upload_from_file(buffer, content_type='image/png')
     blob.make_public()
     bucket_chart_url = blob.public_url
+
     return render_template('report.html', chart_path=bucket_chart_url, error=None)
 
 if __name__ == '__main__':

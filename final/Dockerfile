@@ -7,6 +7,10 @@ LABEL maintainer="aashritk@pdx.edu"
 # Copy the contents of the current directory into the container directory /app
 COPY . /app
 
+# Copy the credentials folder to the container
+COPY credentials /app/credentials
+
+COPY .env /app/.env
 # Set the working directory of the container to /app
 WORKDIR /app
 
